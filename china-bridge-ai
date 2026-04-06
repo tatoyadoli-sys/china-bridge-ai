@@ -1,0 +1,331 @@
+أريدك أن تبني لي مشروع Next.js كامل ومتكامل بدون أي نقص. قم بإنشاء الملفات التالية بالضبط وضع بداخلها الأكواد التي سأعطيك لك. لا تغير فيها أي شيء.
+
+الملف الأول: قم بإنشاء ملف package.json وضع فيه الكود التالي:
+---
+{
+  "name": "china-bridge-ai",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "react": "^18",
+    "react-dom": "^18",
+    "next": "14.2.4"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.1",
+    "autoprefixer": "^10.0.1"
+  }
+}
+---
+
+الملف الثاني: قم بإنشاء ملف tailwind.config.ts وضع فيه الكود التالي:
+---
+import type { Config } from "tailwindcss";
+const config: Config = {
+  content: [
+    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  theme: { extend: {} },
+  plugins: [],
+};
+export default config;
+---
+
+الملف الثالث: قم بإنشاء ملف postcss.config.mjs وضع فيه الكود التالي:
+---
+/** @type {import('postcss-load-config').Config} */
+const config = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+export default config;
+---
+
+الملف الرابع: قم بإنشاء ملف next.config.mjs وضع فيه الكود التالي:
+---
+/** @type {import('next').NextConfig} */
+const nextConfig = {};
+export default nextConfig;
+---
+
+الملف الخامس: قم بإنشاء مجلد اسمه app، وبداخله أنشئ ملف globals.css وضع فيه الكود التالي:
+---
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+---
+
+الملف السادس: داخل مجلد app، أنشئ ملف layout.tsx وضع فيه الكود التالي:
+---
+import type { Metadata } from "next";
+import "./globals.css";
+export const metadata: Metadata = {
+  title: "جسر الصين AI - منصة الاستيراد الذكية",
+  description: "محرك ذكاء اصطناعي لتحليل الأسعار والتسويق للاستيراد من الصين",
+};
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode; }>) {
+  return (
+    <html lang="ar" dir="rtl">
+      <body className="bg-slate-50 text-gray-800 antialiased">{children}</body>
+    </html>
+  );
+}
+---
+
+الملف السابع: داخل مجلد app، قم بإنشاء مجلد اسمه api، وبداخله مجلد اسمه smart-calc، وبداخله أنشئ ملف route.ts وضع فيه الكود التالي (هذا محرك الذكاء للأسعار):
+---
+import { NextResponse } from "next/server";
+
+export async function POST(request: Request) {
+  try {
+    const { priceCNY, weightKg, category, quantity } = await request.json();
+    const EXCHANGE_RATE = 0.52; 
+    const VAT_RATE = 0.15; 
+    const PLATFORM_FEE_RATE = 0.05; 
+    const customsRules: Record<string, number> = { electronics: 0.00, clothing: 0.25, home: 0.15, general: 0.10 };
+
+    // ذكاء الشحن الديناميكي (كل ما زادت الكمية، قل سعر الكيلو)
+    let SHIPPING_RATE_PER_KG = 15; 
+    if (quantity >= 100) SHIPPING_RATE_PER_KG = 6;      // شحن حاوية كبير
+    else if (quantity >= 50) SHIPPING_RATE_PER_KG = 9;  // شحن تجمعي
+    else if (quantity >= 10) SHIPPING_RATE_PER_KG = 12; // شحن جوي مخفض
+
+    const basePriceSAR = priceCNY * EXCHANGE_RATE * quantity;
+    const shippingCost = weightKg * quantity * SHIPPING_RATE_PER_KG;
+    const customsPercentage = customsRules[category] || customsRules.general;
+    const customsFee = (basePriceSAR + shippingCost) * customsPercentage;
+    const vat = (basePriceSAR + shippingCost + customsFee) * VAT_RATE;
+    const platformFee = basePriceSAR * PLATFORM_FEE_RATE;
+    const totalLandedCost = basePriceSAR + shippingCost + customsFee + vat + platformFee;
+    const costPerUnit = totalLandedCost / quantity;
+
+    return NextResponse.json({
+      basePrice: basePriceSAR.toFixed(2),
+      shippingCost: shippingCost.toFixed(2),
+      shippingType: quantity >= 100 ? "بحري (حاوية)" : quantity >= 10 ? "تجمعي" : "سريع",
+      customsFee: customsFee.toFixed(2),
+      customsPercentage: (customsPercentage * 100) + '%',
+      vat: vat.toFixed(2),
+      platformFee: platformFee.toFixed(2),
+      totalLandedCost: totalLandedCost.toFixed(2),
+      costPerUnit: costPerUnit.toFixed(2)
+    });
+  } catch (error) {
+    return NextResponse.json({ error: "خطأ في الحساب" }, { status: 500 });
+  }
+}
+---
+
+الملف الثامن والأخير: داخل مجلد app، أنشئ ملف page.tsx وضع فيه الكود التالي (واجهة المستخدم الذكية):
+---
+"use client";
+import { useState, useEffect } from "react";
+
+const mockProducts = [
+  { id: 1, nameZh: "无线蓝牙耳机", category: "electronics", priceCNY: 45, weightKg: 0.2, marketPriceSAR: 150, tags: ["سماعات", "بلوتوث", "ايربودز", "صوت", "موسيقى", "اكسسوارات"] },
+  { id: 2, nameZh: "纯棉运动T恤", category: "clothing", priceCNY: 15, weightKg: 0.3, marketPriceSAR: 65, tags: ["ملابس", "تيشيرت", "قطن", "صيفي", "رياضة"] },
+  { id: 3, nameZh: "智能手表", category: "electronics", priceCNY: 120, weightKg: 0.1, marketPriceSAR: 450, tags: ["ساعة", "ذكية", "ابل", "ساعات"] },
+  { id: 4, nameZh: "家用LED吸顶灯", category: "home", priceCNY: 55, weightKg: 1.2, marketPriceSAR: 250, tags: ["اضاءة", "لمبة", "منزل", "ديكور", "led"] },
+  { id: 5, nameZh: "时尚运动鞋", category: "clothing", priceCNY: 80, weightKg: 0.8, marketPriceSAR: 280, tags: ["حذاء", "رياضي", "نايك", "احذية", "مشي"] },
+  { id: 6, nameZh: "不锈钢保温杯", category: "home", priceCNY: 20, weightKg: 0.4, marketPriceSAR: 85, tags: ["ترمس", "ماء", "شرب", "ستانلس", "مطبخ"] }
+];
+
+const translationDict: Record<string, string> = {
+  "无线蓝牙耳机": "سماعات بلوتوث لاسلكية", "纯棉运动T恤": "تيشيرت رياضي قطني",
+  "智能手表": "ساعة ذكية", "家用LED吸顶灯": "لمبة سقف LED منزلية",
+  "时尚运动鞋": "حذاء رياضي", "不锈钢保温杯": "ترمس ستانلس ستيل"
+};
+
+// محرك الذكاء الاصطناعي لتوليد التسويق
+const generateMarketingCopy = (name: string, category: string) => {
+  const templates: Record<string, string[]> = {
+    electronics: [
+      `تقنية متطورة بتكلفة منافسة! ${name} بجودة تصنيع عالية وتصميم عصري يناسب السوق السعودي. مثالية للمتاجر الإلكترونية والبيع المباشر.*/,
+      `فرصة ذهبية لتجار الإلكترونيات. ${name} تدوم طويلاً وتقدم أداءً استثنائياً. هامش ربح مجزي جداً في السوق الخليجي.*/`,
+    ],
+    clothing: [
+      `أناقة وراحة في قطعة واحدة. ${name} مصنوع من أجود الخامات لتحمل أشعة الشمس. مطلوب جداً في موسم الصيف.*/`,
+      `جودة الماركات العالمية بسعر الجملة. ${name} يأتي بتشكيلة ألوان جذابة تناسب جميع الأذواق.*/`
+    ],
+    home: [
+      `ارتقِ بمستوى منزلك مع ${name}. تصميم عصري يضيف لمسة فخامة للمكان. بديل رائع للمنتجات الغالية في السوق المحلي.*/`,
+      `منتج منزلي عالي الطلب. ${name} يجمع بين الجودة والسعر الاقتصادي، مما يضمن لك دوران مخزون سريع.*/`
+    ]
+  };
+  const options = templates[category] || templates.home;
+  return options[Math.floor(Math.random() * options.length)];
+};
+
+export default function Home() {
+  const [search, setSearch] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [pricing, setPricing] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [quantity, setQuantity] = useState(10);
+  const [aiCopy, setAiCopy] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+
+  // البحث الدلالي الذكي
+  const filteredProducts = mockProducts.filter(p => {
+    if (search.length < 2) return true;
+    const searchTerm = search.toLowerCase();
+    return p.tags.some(tag => tag.includes(searchTerm)) || translationDict[p.nameZh].includes(searchTerm);
+  });
+
+  // تأثير الكتابة الآلية للوصف
+  const simulateTyping = (text: string) => {
+    setIsTyping(true);
+    setAiCopy("");
+    let i = 0;
+    const interval = setInterval(() => {
+      setAiCopy(text.substring(0, i + 1));
+      i++;
+      if (i === text.length) clearInterval(interval);
+    }, 20);
+  };
+
+  const handleAnalyze = async (product: any) => {
+    setSelectedProduct(product);
+    setLoading(true);
+    setPricing(null);
+    setQuantity(10);
+    
+    // بدء توليد الوصف بالذكاء الاصطناعي
+    const copyText = generateMarketingCopy(translationDict[product.nameZh], product.category);
+    simulateTyping(copyText);
+
+    try {
+      const res = await fetch("/api/smart-calc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ priceCNY: product.priceCNY, weightKg: product.weightKg, category: product.category, quantity: quantity }),
+      });
+      const data = await res.json();
+      setPricing(data);
+    } catch (error) { console.error(error); }
+    finally { setLoading(false); }
+  };
+
+  const handleQuantityChange = async (newQty: number) => {
+    setQuantity(newQty);
+    if (!selectedProduct) return;
+    setLoading(true);
+    try {
+      const res = await fetch("/api/smart-calc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ priceCNY: selectedProduct.priceCNY, weightKg: selectedProduct.weightKg, category: selectedProduct.category, quantity: newQty }),
+      });
+      const data = await res.json();
+      setPricing(data);
+    } catch (error) { console.error(error); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-200">
+      <header className="bg-slate-900 text-white shadow-2xl sticky top-0 z-50 border-b border-slate-700">
+        <div className="container mx-auto px-4 py-4 flex flex-col md:flex-row items-center gap-4">
+          <h1 className="text-2xl font-bold tracking-wide flex items-center gap-2">
+            <span className="text-cyan-400 font-mono">AI</span> جسر الصين
+          </h1>
+          <div className="w-full max-w-lg">
+            <input 
+              type="text" 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="🔍 ابحث بالذكاء الاصطناعي (مثال: اكسسوارات، ملابس صيف، ديكور)..." 
+              className="w-full px-5 py-3 rounded-xl text-gray-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-slate-50"
+            />
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8">
+        {filteredProducts.length === 0 ? (
+          <div className="text-center py-20 text-gray-500 text-xl">لم يجد الذكاء الاصطناعي منتجات تطابق بحثك.</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {filteredProducts.map((product) => (
+              <div key={product.id} className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-500 overflow-hidden border border-slate-200 flex flex-col">
+                <div className="h-56 bg-slate-100 relative overflow-hidden">
+                  <img src={`https://placehold.co/600x400/1e293b/ffffff?text=${encodeURIComponent(translationDict[product.nameZh])}`} alt="" className="w-full h-full object-cover hover:scale-110 transition-transform duration-500" />
+                  <div className="absolute top-3 left-3 bg-cyan-600 text-white text-xs font-bold px-3 py-1 rounded-full">تحليل ذكي</div>
+                </div>
+                <div className="p-6 flex-1 flex flex-col">
+                  <h2 className="text-lg font-bold text-slate-800 mb-1">{translationDict[product.nameZh]}</h2>
+                  <div className="text-xs text-slate-400 mb-3 line-clamp-2 h-8">{generateMarketingCopy(translationDict[product.nameZh], product.category).substring(0, 60)}...</div>
+                  <div className="flex items-center justify-between text-sm text-slate-500 mb-4 mt-auto border-t pt-3">
+                    <span>سعر المصنع: {product.priceCNY} يوان</span>
+                    <span>متوسط السوق: {product.marketPriceSAR} ر.س</span>
+                  </div>
+                  
+                  <button onClick={() => handleAnalyze(product)} disabled={loading && selectedProduct?.id === product.id} className="w-full bg-slate-900 hover:bg-slate-800 text-cyan-300 font-bold py-3 rounded-xl transition-colors disabled:bg-slate-400">
+                    {loading && selectedProduct?.id === product.id ? "جاري التحليل الذكي..." : "تحليل التكلفة والربح"}
+                  </button>
+                </div>
+
+                {pricing && selectedProduct?.id === product.id && (
+                  <div className="border-t-2 border-cyan-100 bg-slate-50 p-6 space-y-4">
+                    {/* الوصف التسويقي المولد */}
+                    <div className="bg-slate-900 text-green-400 p-4 rounded-xl text-sm h-24 overflow-hidden font-mono">
+                      {isTyping ? aiCopy + "|" : aiCopy}
+                    </div>
+
+                    {/* اختيار الكمية */}
+                    <div className="flex items-center gap-3">
+                      <label className="text-sm font-bold text-slate-700">الكمية:</label>
+                      <input type="number" value={quantity} onChange={(e) => handleQuantityChange(Number(e.target.value))} className="border p-2 rounded-lg w-24 text-center focus:ring-cyan-500" min="1" />
+                      <span className="text-xs text-slate-500">(زيادة الكمية تقلل سعر الشحن تلقائياً)</span>
+                    </div>
+
+                    {/* التفاصيل المالية */}
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="bg-white p-2 rounded-lg border text-center"><div className="text-slate-500 text-xs">سعر الشراء الإجمالي</div><div className="font-bold">{pricing.basePrice} ر.س</div></div>
+                      <div className="bg-white p-2 rounded-lg border text-center"><div className="text-slate-500 text-xs">الشحن ({pricing.shippingType})</div><div className="font-bold text-blue-600">{pricing.shippingCost} ر.س</div></div>
+                      <div className="bg-white p-2 rounded-lg border text-center"><div className="text-slate-500 text-xs">الجمرك ({pricing.customsPercentage})</div><div className="font-bold text-red-600">{pricing.customsFee} ر.س</div></div>
+                      <div className="bg-white p-2 rounded-lg border text-center"><div className="text-slate-500 text-xs">ضريبة + عمولة</div><div className="font-bold text-orange-600">{(parseFloat(pricing.vat) + parseFloat(pricing.platformFee)).toFixed(2)} ر.س</div></div>
+                    </div>
+
+                    {/* تحليل الربح */}
+                    <div className="bg-slate-900 text-white p-4 rounded-xl mt-2">
+                      <div className="flex justify-between items-center mb-2">
+                        <span>التكلفة النهائية (الشحنة كاملة):</span>
+                        <span className="font-bold text-lg">{pricing.totalLandedCost} ر.س</span>
+                      </div>
+                      <div className="flex justify-between items-center mb-2 border-t border-slate-700 pt-2">
+                        <span>التكلفة لكل قطعة:</span>
+                        <span className="font-bold text-cyan-400 text-xl">{pricing.costPerUnit} ر.س</span>
+                      </div>
+                      <div className="flex justify-between items-center bg-green-900/50 p-2 rounded-lg mt-2">
+                        <span>هامش ربحك المتوقع (إذا بعت بـ {product.marketPriceSAR} ر.س):</span>
+                        <span className="font-bold text-green-400 text-2xl">{(product.marketPriceSAR - parseFloat(pricing.costPerUnit)).toFixed(2)} ر.س/قطعة</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+---
